@@ -109,19 +109,49 @@ function buatRuangan() {
     document.getElementById("room").value = kode;
 
     document.getElementById("status").innerText =
-        "Kode ruangan berhasil dibuat: " + kode;
+        "Kode ruangan dibuat: " + kode;
+simpanRuangan(kode);
 }
+
 </script>
+
 <script type="module">
     import { auth, db } from "./firebase-config.js";
 
-    console.log("Receiver terhubung dengan Firebase");
+    import {
+        doc,
+        setDoc,
+        serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
-    auth.onAuthStateChanged?.((user) => {
-        if (user) {
-            console.log("User ID:", user.uid);
+    async function simpanRuangan(kode) {
+        const user = auth.currentUser;
+
+        if (!user) {
+            alert("Firebase belum siap. Coba beberapa saat lagi.");
+            return;
         }
-    });
+
+        try {
+            await setDoc(doc(db, "rooms", kode), {
+                ownerId: user.uid,
+                status: "waiting",
+                createdAt: serverTimestamp()
+            });
+
+            document.getElementById("status").innerText =
+                "Ruangan berhasil disimpan: " + kode;
+
+        } catch (error) {
+            console.error(error);
+
+            document.getElementById("status").innerText =
+                "Gagal menyimpan ruangan: " + error.message;
+        }
+    }
+
+    window.simpanRuangan = simpanRuangan;
+</script>
 </script>
 
 </body>
