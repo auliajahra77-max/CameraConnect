@@ -49,4 +49,50 @@
         }
 
         #status {
-            color: #86efac
+            color: #86efac;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Camera Connect</h1>
+    <p>Halaman Penerima Kamera</p>
+
+    <input
+        type="text"
+        id="room"
+        placeholder="Masukkan kode ruangan"
+    >
+
+    <br>
+
+    <button onclick="hubungkan()">
+        Hubungkan Kamera
+    </button>
+
+    <video id="remoteVideo" autoplay playsinline></video>
+
+    <p id="status">Menunggu koneksi kamera...</p>
+
+</div>
+
+<script>
+    function hubungkan() {
+        let room = document.getElementById("room").value.trim();
+
+        if (room === "") {
+            alert("Masukkan kode ruangan terlebih dahulu!");
+            return;
+        }
+
+        document.getElementById("status").innerText =
+            "Mencari kamera di ruangan: " + room;
+    }
+</script>
+
+</body>
+</html>
