@@ -76,7 +76,9 @@
     <video id="preview" autoplay playsinline muted></video>
 
     <br>
-
+<button id="btnGabung" onclick="gabungRuangan()">
+    Gabung Ruangan
+</button>
     <button onclick="mulaiKamera()">Mulai Kamera</button>
     <button onclick="gantiKamera()">Ganti Kamera</button>
     <button onclick="stopKamera()">Stop Kamera</button>
@@ -88,6 +90,17 @@
 <script>
     let stream = null;
     let kameraDepan = false;
+function gabungRuangan() {
+    const room = document.getElementById("room").value.trim();
+
+    if (room === "") {
+        alert("Masukkan kode ruangan terlebih dahulu!");
+        return;
+    }
+
+    document.getElementById("status").innerText =
+        "Meminta bergabung ke ruangan: " + room;
+}
 
     async function mulaiKamera() {
         let room = document.getElementById("room").value.trim();
