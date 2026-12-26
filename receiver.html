@@ -1,58 +1,58 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Camera Connect - Receiver</title>
+<title>Camera Connect - Receiver</title>
 
-    <style>
-        body {
-            background: #0f172a;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 20px;
-        }
+<style>
+    body {
+        background: #0f172a;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 20px;
+    }
 
-        h1 {
-            color: #38bdf8;
-        }
+    .container {
+        max-width: 800px;
+        margin: auto;
+    }
 
-        .container {
-            max-width: 800px;
-            margin: auto;
-        }
+    h1 {
+        color: #38bdf8;
+    }
 
-        input {
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            width: 250px;
-        }
+    video {
+        width: 100%;
+        background: black;
+        border-radius: 15px;
+        margin-top: 20px;
+    }
 
-        button {
-            background: #0284c7;
-            color: white;
-            padding: 12px 20px;
-            border: none;
-            border-radius: 8px;
-            margin: 10px;
-            cursor: pointer;
-        }
+    button {
+        background: #0284c7;
+        color: white;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 8px;
+        margin: 10px;
+        cursor: pointer;
+    }
 
-        video {
-            width: 100%;
-            background: black;
-            border-radius: 15px;
-            margin-top: 20px;
-        }
+    input {
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        width: 250px;
+    }
 
-        #status {
-            color: #86efac;
-            margin-top: 15px;
-        }
-    </style>
+    #status {
+        color: #86efac;
+        margin-top: 20px;
+    }
+</style>
 </head>
 
 <body>
@@ -65,94 +65,39 @@
     <input
         type="text"
         id="room"
-        placeholder="Masukkan kode ruangan"
+        placeholder="Kode ruangan"
     >
 
     <br>
 
-    <button onclick="hubungkan()">
-        Hubungkan Kamera
-    </button>
-<button onclick="buatRuangan()">
-    Buat Ruangan
-</button>
+    <button id="createBtn">Buat Ruangan</button>
+    <button id="connectBtn">Hubungkan Kamera</button>
 
     <video id="remoteVideo" autoplay playsinline></video>
 
-    <p id="status">Menunggu koneksi kamera...</p>
+    <p id="status">Menunggu koneksi...</p>
 
 </div>
 
-<script>
-    function hubungkan() {
-        let room = document.getElementById("room").value.trim();
-
-        if (room === "") {
-            alert("Masukkan kode ruangan terlebih dahulu!");
-            return;
-        }
-
-        document.getElementById("status").innerText =
-            "Mencari kamera di ruangan: " + room;
-    }
-function buatRuangan() {
-    const karakter = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let kode = "";
-
-    const angkaAcak = new Uint32Array(8);
-    crypto.getRandomValues(angkaAcak);
-
-    for (let i = 0; i < 8; i++) {
-        kode += karakter[angkaAcak[i] % karakter.length];
-    }
-
-    document.getElementById("room").value = kode;
-
-    document.getElementById("status").innerText =
-        "Kode ruangan dibuat: " + kode;
-simpanRuangan(kode);
-}
-
-</script>
-
 <script type="module">
-    import { auth, db } from "./firebase-config.js";
 
-    import {
-        doc,
-        setDoc,
-        serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { auth, db } from "./firebase-config.js";
 
-    async function simpanRuangan(kode) {
-        const user = auth.currentUser;
+import {
+    doc,
+    setDoc,
+    getDoc,
+    onSnapshot,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
-        if (!user) {
-            alert("Firebase belum siap. Coba beberapa saat lagi.");
-            return;
+const video = document.getElementById("remoteVideo");
+const status = document.getElementById("status");
+
+let peerConnection = null;
+
+const servers = {
+    iceServers: [
+        {
+            urls: "stun:stun.l.google.com:19302"
         }
-
-        try {
-            await setDoc(doc(db, "rooms", kode), {
-                ownerId: user.uid,
-                status: "waiting",
-                createdAt: serverTimestamp()
-            });
-
-            document.getElementById("status").innerText =
-                "Ruangan berhasil disimpan: " + kode;
-
-        } catch (error) {
-            console.error(error);
-
-            document.getElementById("status").innerText =
-                "Gagal menyimpan ruangan: " + error.message;
-        }
-    }
-
-    window.simpanRuangan = simpanRuangan;
-</script>
-</script>
-
-</body>
-</html>
