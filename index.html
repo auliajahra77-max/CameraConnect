@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Camera Connect</title>
+
+    <style>
+        body {
+            background: #111827;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        video {
+            width: 100%;
+            max-width: 500px;
+            background: black;
+            border-radius: 15px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            margin: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        #status {
+            color: #86efac;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Camera Connect</h1>
+
+    <p>Hubungkan kamera HP ke OBS Studio</p>
+
+    <video id="kamera" autoplay playsinline muted></video>
+
+    <br>
+
+    <button onclick="mulaiKamera()">Mulai Kamera</button>
+
+    <button onclick="gantiKamera()">Ganti Kamera</button>
+
+    <button onclick="stopKamera()">Stop Kamera</button>
+
+    <p id="status">Kamera belum aktif</p>
+
+    <script>
+        let stream;
+        let kameraDepan = false;
+
+        async function mulaiKamera() {
+            try {
+                stopKamera();
+
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: kameraDepan ? "user" : "environment"
+                    },
+                    audio: false
+                });
+
+                document.getElementById("kamera").srcObject = stream;
+
+                document.getElementById("status").innerText =
+                    "Kamera berhasil diaktifkan";
+
+            } catch (error) {
+                document.getElementById("status").innerText =
+                    "Gagal membuka kamera: " + error.message;
+            }
+        }
+
+        function stopKamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
+            document.getElementById("kamera").srcObject = null;
+
+            document.getElementById("status").innerText =
+                "Kamera berhenti";
+        }
+
+        async function gantiKamera() {
+            kameraDepan = !kameraDepan;
+            await mulaiKamera();
+        }
+    </script>
+
+</body>
+</html>
