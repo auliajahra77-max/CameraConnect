@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Camera Connect - Sender</title>
+
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+        }
+
+        input {
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            width: 80%;
+            margin-bottom: 15px;
+        }
+
+        video {
+            width: 100%;
+            background: black;
+            border-radius: 15px;
+            margin-top: 15px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        #status {
+            margin-top: 20px;
+            color: #86efac;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Camera Connect</h1>
+    <p>Halaman Pengirim Kamera</p>
+
+    <input
+        type="text"
+        id="room"
+        placeholder="Masukkan kode ruangan"
+    >
+
+    <video id="preview" autoplay playsinline muted></video>
+
+    <br>
+
+    <button onclick="mulaiKamera()">Mulai Kamera</button>
+    <button onclick="gantiKamera()">Ganti Kamera</button>
+    <button onclick="stopKamera()">Stop Kamera</button>
+
+    <p id="status">Kamera belum aktif</p>
+
+</div>
+
+<script>
+    let stream = null;
+    let kameraDepan = false;
+
+    async function mulaiKamera() {
+        let room = document.getElementById("room").value.trim();
+
+        if (room === "") {
+            alert("Masukkan kode ruangan terlebih dahulu!");
+            return;
+        }
+
+        try {
+            stopKamera();
+
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: kameraDepan ? "user" : "environment"
+                },
+                audio: false
+            });
+
+            document.getElementById("preview").srcObject = stream;
+
+            document.getElementById("status").innerText =
+                "Kamera aktif - Ruangan: " + room;
+
+        } catch (error) {
+            document.getElementById("status").innerText =
+                "Gagal membuka kamera: " + error.message;
+        }
+    }
+
+    function stopKamera() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+
+        document.getElementById("preview").srcObject = null;
+
+        document.getElementById("status").innerText =
+            "Kamera berhenti";
+    }
+
+    async function gantiKamera() {
+        kameraDepan = !kameraDepan;
+        await mulaiKamera();
+    }
+</script>
+
+</body>
+</html>
