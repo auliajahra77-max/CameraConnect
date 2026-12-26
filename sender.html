@@ -2,7 +2,11 @@
 import {loadPeerJS,roomId,errorText} from './peer.js';const $=id=>document.getElementById(id);let stream=null,peer=null,call=null,front=false;const status=s=>$('status').textContent=s;
 function stopConnection(){call?.close();call=null;peer?.destroy();peer=null;}
 function stopCamera(){stopConnection();stream?.getTracks().forEach(t=>t.stop());stream=null;$('preview').srcObject=null;status('Kamera berhenti.');}
-async function startCamera(){stopConnection();stream?.getTracks().forEach(t=>t.stop());stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:front?'user':'environment'}},audio:false});$('preview').srcObject=stream;status('Kamera aktif. Masukkan kode lalu Hubungkan.');}catch(e){status('Kamera gagal: '+errorText(e));}}
+async function startCamera(){stopConnection();stream?.getTracks().forEach(t=>t.stop());stream=null;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:front?'user':'environment'}width: { ideal: 1920 },
+    height: { ideal: 1080 },
+    aspectRatio: { ideal: 16 / 9 }
+},
+audio: false},audio:false});$('preview').srcObject=stream;status('Kamera aktif. Masukkan kode lalu Hubungkan.');}catch(e){status('Kamera gagal: '+errorText(e));}}
 $('start').addEventListener('click',startCamera);$('switch').addEventListener('click',()=>{front=!front;startCamera();});$('stop').addEventListener('click',stopCamera);
 $('connect').addEventListener('click',async()=>{const code=$('room').value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{10}$/.test(code)){status('Masukkan kode 10 karakter dari laptop.');return;}if(!stream){status('Tekan Mulai Kamera dahulu.');return;}stopConnection();status('Mencari laptop...');try{await loadPeerJS();peer=new Peer(undefined,{debug:1});peer.on('open',()=>{call=peer.call(roomId(code),stream);if(!call){status('Gagal membuat panggilan.');return;}status('Permintaan terkirim. Tunggu persetujuan laptop.');call.on('stream',()=>status('Koneksi aktif. Kamera sedang dikirim.'));call.on('close',()=>status('Koneksi ditutup.'));call.on('error',e=>status('Panggilan gagal: '+errorText(e)));});peer.on('error',e=>status('Koneksi gagal: '+errorText(e)));peer.on('disconnected',()=>status('Layanan signaling terputus.'));}catch(e){status('Gagal: '+errorText(e));}});window.addEventListener('pagehide',stopCamera);
 </script></html>
