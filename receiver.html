@@ -73,6 +73,9 @@
     <button onclick="hubungkan()">
         Hubungkan Kamera
     </button>
+<button onclick="buatRuangan()">
+    Buat Ruangan
+</button>
 
     <video id="remoteVideo" autoplay playsinline></video>
 
@@ -92,6 +95,33 @@
         document.getElementById("status").innerText =
             "Mencari kamera di ruangan: " + room;
     }
+function buatRuangan() {
+    const karakter = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let kode = "";
+
+    const angkaAcak = new Uint32Array(8);
+    crypto.getRandomValues(angkaAcak);
+
+    for (let i = 0; i < 8; i++) {
+        kode += karakter[angkaAcak[i] % karakter.length];
+    }
+
+    document.getElementById("room").value = kode;
+
+    document.getElementById("status").innerText =
+        "Kode ruangan berhasil dibuat: " + kode;
+}
+</script>
+<script type="module">
+    import { auth, db } from "./firebase-config.js";
+
+    console.log("Receiver terhubung dengan Firebase");
+
+    auth.onAuthStateChanged?.((user) => {
+        if (user) {
+            console.log("User ID:", user.uid);
+        }
+    });
 </script>
 
 </body>
