@@ -113,8 +113,42 @@ const servers = {
     ]
 };
 
+async function mintaGabung(roomId) {
+    const user = auth.currentUser;
+
+    if (!user) {
+        status.innerText = "Firebase belum siap. Coba lagi.";
+        return false;
+    }
+
+    try {
+        const requestRef = await addDoc(
+            collection(db, "joinRequests"),
+            {
+                senderId: user.uid,
+                roomId: roomId,
+                status: "pending",
+                createdAt: new Date()
+            }
+        );
+
+        status.innerText =
+            "Permintaan bergabung terkirim. ID: " + requestRef.id;
+
+        return true;
+
+    } catch (error) {
+        console.error(error);
+
+        status.innerText =
+            "Gagal meminta bergabung: " + error.message;
+
+        return false;
+    }
+}
 // Membuka kamera
 async function mulaiKamera() {
+
     try {
         if (stream) {
             stream.getTracks().forEach(track => track.stop());
@@ -155,6 +189,12 @@ async function hubungkanKamera() {
         alert("Aktifkan kamera terlebih dahulu!");
         return;
     }
+
+const berhasil = await mintaGabung(roomId);
+
+if (!berhasil) {
+    return;
+}
 
     try {
         status.innerText = "Menghubungkan kamera...";
