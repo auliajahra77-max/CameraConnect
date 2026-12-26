@@ -1,63 +1,62 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Camera Connect - Sender</title>
 
-    <title>Camera Connect - Sender</title>
+<style>
+    body {
+        background: #0f172a;
+        color: white;
+        font-family: Arial, sans-serif;
+        text-align: center;
+        padding: 20px;
+    }
 
-    <style>
-        body {
-            background: #0f172a;
-            color: white;
-            font-family: Arial, sans-serif;
-            text-align: center;
-            padding: 20px;
-        }
+    .container {
+        max-width: 500px;
+        margin: auto;
+    }
 
-        h1 {
-            color: #38bdf8;
-        }
+    h1 {
+        color: #38bdf8;
+    }
 
-        .container {
-            max-width: 500px;
-            margin: auto;
-        }
+    video {
+        width: 100%;
+        background: black;
+        border-radius: 15px;
+        margin-top: 15px;
+    }
 
-        input {
-            padding: 12px;
-            border-radius: 8px;
-            border: none;
-            width: 80%;
-            margin-bottom: 15px;
-        }
+    input {
+        width: 85%;
+        padding: 12px;
+        border: none;
+        border-radius: 8px;
+        margin: 10px;
+    }
 
-        video {
-            width: 100%;
-            background: black;
-            border-radius: 15px;
-            margin-top: 15px;
-        }
+    button {
+        background: #0284c7;
+        color: white;
+        border: none;
+        padding: 12px 18px;
+        border-radius: 8px;
+        margin: 5px;
+        cursor: pointer;
+    }
 
-        button {
-            background: #0284c7;
-            color: white;
-            padding: 12px 18px;
-            border: none;
-            border-radius: 8px;
-            margin: 5px;
-            cursor: pointer;
-        }
+    button:hover {
+        background: #0369a1;
+    }
 
-        button:hover {
-            background: #0369a1;
-        }
-
-        #status {
-            margin-top: 20px;
-            color: #86efac;
-        }
-    </style>
+    #status {
+        color: #86efac;
+        margin-top: 20px;
+    }
+</style>
 </head>
 
 <body>
@@ -65,7 +64,7 @@
 <div class="container">
 
     <h1>Camera Connect</h1>
-    <p>Halaman Pengirim Kamera</p>
+    <p>Kirim kamera HP ke OBS Studio</p>
 
     <input
         type="text"
@@ -76,82 +75,114 @@
     <video id="preview" autoplay playsinline muted></video>
 
     <br>
-<button id="btnGabung" onclick="gabungRuangan()">
-    Gabung Ruangan
-</button>
-    <button onclick="mulaiKamera()">Mulai Kamera</button>
-    <button onclick="gantiKamera()">Ganti Kamera</button>
-    <button onclick="stopKamera()">Stop Kamera</button>
+
+    <button id="startBtn">Mulai Kamera</button>
+    <button id="switchBtn">Ganti Kamera</button>
+    <button id="connectBtn">Hubungkan Kamera</button>
+    <button id="stopBtn">Stop Kamera</button>
 
     <p id="status">Kamera belum aktif</p>
 
 </div>
 
-<script>
-    let stream = null;
-    let kameraDepan = false;
-function gabungRuangan() {
-    const room = document.getElementById("room").value.trim();
+<script type="module">
 
-    if (room === "") {
-        alert("Masukkan kode ruangan terlebih dahulu!");
+import { auth, db } from "./firebase-config.js";
+
+import {
+    doc,
+    getDoc,
+    setDoc,
+    onSnapshot,
+    collection,
+    addDoc
+} from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+const video = document.getElementById("preview");
+const status = document.getElementById("status");
+
+let stream = null;
+let peerConnection = null;
+let kameraDepan = false;
+
+const servers = {
+    iceServers: [
+        {
+            urls: "stun:stun.l.google.com:19302"
+        }
+    ]
+};
+
+// Membuka kamera
+async function mulaiKamera() {
+    try {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: kameraDepan ? "user" : "environment"
+            },
+            audio: false
+        });
+
+        video.srcObject = stream;
+        status.innerText = "Kamera aktif";
+
+    } catch (error) {
+        status.innerText = "Gagal membuka kamera: " + error.message;
+    }
+}
+
+// Mengganti kamera
+async function gantiKamera() {
+    kameraDepan = !kameraDepan;
+    await mulaiKamera();
+}
+
+// Menghubungkan kamera
+async function hubungkanKamera() {
+
+    const roomId = document.getElementById("room").value.trim();
+
+    if (!roomId) {
+        alert("Masukkan kode ruangan!");
         return;
     }
 
-    document.getElementById("status").innerText =
-        "Meminta bergabung ke ruangan: " + room;
-}
+    if (!stream) {
+        alert("Aktifkan kamera terlebih dahulu!");
+        return;
+    }
 
-    async function mulaiKamera() {
-        let room = document.getElementById("room").value.trim();
+    try {
+        status.innerText = "Menghubungkan kamera...";
 
-        if (room === "") {
-            alert("Masukkan kode ruangan terlebih dahulu!");
+        const roomRef = doc(db, "rooms", roomId);
+        const roomSnap = await getDoc(roomRef);
+
+        if (!roomSnap.exists()) {
+            status.innerText = "Ruangan tidak ditemukan";
             return;
         }
 
-        try {
-            stopKamera();
+        peerConnection = new RTCPeerConnection(servers);
 
-            stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    facingMode: kameraDepan ? "user" : "environment"
-                },
-                audio: false
-            });
+        stream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, stream);
+        });
 
-            document.getElementById("preview").srcObject = stream;
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
 
-            document.getElementById("status").innerText =
-                "Kamera aktif - Ruangan: " + room;
-
-        } catch (error) {
-            document.getElementById("status").innerText =
-                "Gagal membuka kamera: " + error.message;
-        }
-    }
-
-    function stopKamera() {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-        }
-
-        document.getElementById("preview").srcObject = null;
-
-        document.getElementById("status").innerText =
-            "Kamera berhenti";
-    }
-
-    async function gantiKamera() {
-        kameraDepan = !kameraDepan;
-        await mulaiKamera();
-    }
-</script>
-<script type="module">
-    import { auth, db } from "./firebase-config.js";
-
-    console.log("Camera Connect terhubung dengan Firebase");
-</script>
-</body>
-</html>
+        await setDoc(
+            doc(db, "rooms", roomId),
+            {
+                offer: {
+                    type: offer.type,
+                    sdp: offer.sdp
+                }
+            },
+            { merge: true }
+    
